@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HireScope – AI Powered Candidate Screening</title>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+  <div class="page-content">
+    <div class="notification-container" id="notificationContainer"></div>
+
+    <!-- Screen 1: Setup/API Key -->
+    <div class="screen active" id="setupScreen">
+      <div class="logo">
+        <img src="hirescope_logo.png" alt="HireScope Logo" class="hirescope-logo-img">
+      </div>
+      <div class="setup-form">
+        <div class="greenhouse-connect">
+          <h3>Greenhouse Connect</h3>
+          <div class="greenhouse-input-row">
+            <input type="text" id="greenhouseKey" placeholder="Enter Greenhouse API Key">
+            <button class="btn btn-primary" onclick="connectGreenhouse()">Connect</button>
+          </div>
+          <div id="greenhouseStatus" class="status-message"></div>
+        </div>
+        <div class="form-group">
+          <label>Firebase Authentication Status</label>
+          <div id="authStatus" style="font-weight:bold;color:#dc3545;">Initializing...</div>
+        </div>
+        <button class="btn btn-primary hidden" id="proceedBtn" onclick="goToHome()" disabled>Proceed to App</button>
+      </div>
+    </div>
+
+    <!-- Screen 2: Home/Search -->
+    <div class="screen" id="homeScreen">
+      <div class="logo">
+        <img src="text_logo_smallest.png" alt="HireScope Logo" class="hirescope-logo-img">
+      </div>
+
+      <div class="search-container">
+        <div class="search-wrapper">
+          <div class="search-icon">🔍</div>
+          <input type="text" class="search-input" id="searchInput" placeholder="Search for a student">
+        </div>
+        <div class="search-controls">
+          <button class="btn btn-secondary search-tab active" id="searchStudentBtn">Students</button>
+          <button class="btn btn-secondary search-tab" id="searchRoleBtn">Roles</button>
+        </div>
+      </div>
+
+      <div id="searchResults" class="results-panel search-results-panel hidden">
+        <div class="results-header">
+          <h2 id="searchResultsTitle">Search Results</h2>
+        </div>
+        <table class="candidates-table">
+          <thead id="searchTableHeader">
+            <tr>
+              <th>Name</th>
+              <th>Score</th>
+              <th>Quick Summary</th>
+            </tr>
+          </thead>
+          <tbody id="searchTableBody"></tbody>
+        </table>
+        <div id="noResultsMessage" class="no-results">No matches found.</div>
+      </div>
+
+      <div class="recent-jobs" id="recentJobsSection">
+        <h2>Recent Jobs</h2>
+        <div class="carousel-wrapper">
+          <button class="carousel-btn left" id="carouselLeft">‹</button>
+          <div class="jobs-grid" id="jobsGrid"></div>
+          <button class="carousel-btn right" id="carouselRight">›</button>
+        </div>
+        <div class="create-role-container">
+          <button class="btn btn-primary" onclick="createNewRole()">Create New Role</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 3: Candidates List -->
+    <div class="screen" id="candidatesScreen">
+      <div class="breadcrumb">
+        <a href="#" onclick="goToHome()">Home</a>
+        <span>></span>
+        <span id="roleBreadcrumb">Role</span>
+      </div>
+
+      <div class="role-action-bar">
+        <button class="btn btn-secondary" onclick="archiveRole()">Archive Role</button>
+        <button class="btn btn-danger" onclick="deleteRole()">Delete Role</button>
+        <button class="btn btn-primary" onclick="openScoringModal()">Scoring Criteria</button>
+      </div>
+
+      <div class="filters-bar">
+        <button id="filtersToggle" class="filters-btn">⚙️ Show Filters</button>
+        <div class="candidate-count" id="candidateCount">0 students</div>
+        <div class="sort-by">
+          <label for="sortSelect">Sort by:</label>
+          <select id="sortSelect" class="sort-select">
+            <option value="score">Score</option>
+            <option value="name">Name</option>
+            <option value="status">Status</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filters-panel-overlay hidden" id="filtersOverlay">
+        <div class="filters-panel" id="filtersPanel">
+          <button class="close-filters" id="closeFilters">×</button>
+          <h3>Filters</h3>
+          <label class="slider-label">
+            Minimum Score: <span id="scoreLabel">50</span>
+          </label>
+          <input id="scoreSlider" type="range" class="filter-slider" min="0" max="100" value="50">
+          <div class="checkbox-group">
+            <input type="checkbox" id="hiddenGems">
+            <label for="hiddenGems">Show Hidden Gems</label>
+          </div>
+          <div class="checkbox-group status-filter-group">
+            <label>Status</label>
+            <div><input type="checkbox" id="statusActive" value="Active"><label for="statusActive">Active</label></div>
+            <div><input type="checkbox" id="statusAdvanced" value="Advanced"><label for="statusAdvanced">Advanced</label></div>
+            <div><input type="checkbox" id="statusRejected" value="Rejected"><label for="statusRejected">Rejected</label></div>
+          </div>
+          <button class="btn btn-primary" id="applyFiltersBtn">Apply Filters</button>
+        </div>
+      </div>
+
+      <div class="results-panel">
+        <div class="results-header">
+          <h2>Candidate Results</h2>
+          <button class="export-btn" onclick="exportData()">Export Data</button>
+        </div>
+        <table class="candidates-table">
+          <thead>
+            <tr>
+              <th onclick="sortTable('name')">Name ↕</th>
+              <th onclick="sortTable('score')">Score ◆</th>
+              <th onclick="sortTable('status')">Status</th>
+              <th>Quick Summary ▼</th>
+            </tr>
+          </thead>
+          <tbody id="candidatesTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Screen 4: Candidate Profile -->
+    <div class="screen" id="profileScreen">
+      <div class="breadcrumb">
+        <a href="#" onclick="goToHome()">Home</a>
+        <span>></span>
+        <a href="#" id="profileRoleBreadcrumb">Role</a>
+        <span>></span>
+        <span id="candidateBreadcrumb"></span>
+      </div>
+      <div class="profile-container">
+        <div class="candidate-details">
+          <h2 id="profileTitle"></h2>
+          <div class="profile-photo">📸</div>
+          <div class="detail-row"><span class="detail-label">Name</span><span class="detail-value" id="candidateName"></span></div>
+          <div class="detail-row"><span class="detail-label">Email</span><span class="detail-value" id="candidateEmail"></span></div>
+          <div class="detail-row"><span class="detail-label">Phone</span><span class="detail-value" id="candidatePhone"></span></div>
+          <div class="detail-row"><span class="detail-label">LinkedIn</span><span class="detail-value" id="candidateLinkedIn"></span></div>
+          <div class="detail-row"><span class="detail-label">AI Score</span><span class="detail-value ai-score" id="candidateScore"></span></div>
+          <div class="detail-row"><span class="detail-label">Quick Summary</span><span class="detail-value" id="candidateQuickSummary"></span></div>
+          <div class="detail-row"><span class="detail-label">Notes</span><span class="detail-value" id="candidateNotes"></span></div>
+        </div>
+        <div class="resume-snapshot">
+          <h3>Resume Snapshot</h3>
+          <div class="detail-row"><span class="detail-label">Education</span><span class="detail-value" id="candidateEducation"></span></div>
+          <div class="detail-row"><span class="detail-label">Skills</span><span class="detail-value" id="candidateSkills"></span></div>
+          <div class="detail-row"><span class="detail-label">Experience</span><span class="detail-value" id="candidateExperience"></span></div>
+        </div>
+      </div>
+      <div class="profile-actions">
+        <button class="btn btn-primary" onclick="advanceCandidate()">Advance Candidate</button>
+        <button class="btn btn-danger" onclick="rejectCandidate()">Reject Candidate</button>
+        <button class="btn btn-secondary" onclick="addNotes()">Add Notes</button>
+        <button class="btn btn-primary" onclick="editQuickSummary()">Edit Summary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Notes Modal -->
+  <div id="notesModal" class="modal">
+    <div class="modal-content">
+      <span class="close-button" onclick="closeModal()">×</span>
+      <h2>Add Notes</h2>
+      <textarea id="notesTextarea" rows="5" placeholder="Type your notes here..."></textarea>
+      <button class="btn btn-primary" onclick="saveNotes()">Save Notes</button>
+    </div>
+  </div>
+
+  <!-- Scoring Criteria Modal -->
+  <div id="scoringModal" class="modal">
+    <div class="modal-content">
+      <span class="close-button" onclick="closeScoringModal()">×</span>
+      <h2>Edit Scoring Criteria</h2>
+      <p>Adjust the weight of each factor (total should ideally sum to 100).</p>
+      <div id="scoringForm"></div>
+      <button class="btn btn-primary" onclick="saveScoringCriteria()">Save Criteria</button>
+    </div>
+  </div>
+
+  <!-- Quick Summary Modal -->
+  <div id="quickSummaryModal" class="modal">
+    <div class="modal-content">
+      <span class="close-button" onclick="closeQuickSummaryModal()">×</span>
+      <h2>Edit Quick Summary</h2>
+      <textarea id="quickSummaryTextarea" rows="5" placeholder="Type quick summary here..."></textarea>
+      <button class="btn btn-primary" onclick="saveQuickSummary()">Save Summary</button>
+    </div>
+  </div>
+
+  <script src="script.js" type="module"></script>
+  <footer class="site-footer">
+    <p>&copy; 2025 HireScope. All rights reserved.</p>
+  </footer>
+</body>
+</html>
