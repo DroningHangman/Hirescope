@@ -1,7 +1,7 @@
 // quick script you can run in Node.js
 import { studentData } from './student_data.js';
 import fs from 'fs';
-
+//test comment
 const updated = studentData.map(s => {
   // create random factors that roughly average to existing score
   const factors = [0.9, 1.0, 1.1].map(f => Math.max(0, Math.min(100, Math.round(Number(s.score) * f + (Math.random()*6 - 3)))));
